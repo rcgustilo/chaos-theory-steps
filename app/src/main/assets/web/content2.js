@@ -378,7 +378,8 @@ $$p_{t+1} = D^{-1}\big(S(p_t^{e})\big),\qquad p_t^{e} = p_{t-1}$$
 <tr><td>Mandelbrot set</td><td>$z\mapsto z^2+c$, bounded orbit of 0</td><td>9</td></tr>
 <tr><td>Stretch and fold</td><td>Hénon, Rössler, horseshoe</td><td>10</td></tr>
 <tr><td>Chaos in data</td><td>Takens: $m\ge2d+1$</td><td>11</td></tr>
-<tr><td>Applications</td><td>Chua's circuit, control, synchronization</td><td>12</td></tr></table>
+<tr><td>Limit cycles, synchronization, Hamiltonian and spatiotemporal chaos</td><td>Hopf: $r^*=\sqrt\mu$; Kuramoto $K_c$; KAM; coupled maps</td><td>12</td></tr>
+<tr><td>Applications</td><td>Chua's circuit, control, synchronization</td><td>13</td></tr></table>
 <p><b>Next steps:</b> review the lessons in the “Worth reviewing” list, keep the Formulas tab as your study sheet, and try a hands-on project: build Chua's circuit, or test a real time series from your field with a return map.</p>
 <p class="tip">Suggested reading: James Gleick, <i>Chaos: Making a New Science</i> (popular); Steven Strogatz, <i>Nonlinear Dynamics and Chaos</i> (textbook); Kathleen Alligood, Tim Sauer &amp; James Yorke, <i>Chaos: An Introduction to Dynamical Systems</i>.</p>`,
       formulas: [],
