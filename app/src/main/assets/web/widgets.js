@@ -651,13 +651,44 @@ var W = (function () {
     draw();
   }
 
+  // Where the default numbers of each simulator come from (shown under it).
+  var WHY = {
+    cobweb: function (o) { return "<b>r</b> is the growth rate of the logistic map; this lesson starts at r = " + (o.r || 2.8) + " so you see the behaviour the lesson discusses. The start <b>x₀ = 0.2</b> is an arbitrary share of the maximum population (20%); any start between 0 and 1 except 0 and 1 gives the same long-run behaviour. <b>40 steps</b> are enough to see where the orbit settles. The “last values” are printed after 1,000 warm-up steps, so they show the long run, not the start."; },
+    timeseries: function (o) { return "The lesson's value <b>r = " + (o.r || 2.5) + "</b> was chosen to show the regime discussed in the text. The start <b>x₀ = 0.2</b> means 20% of the maximum population. The behaviour label is found by running 4,000 warm-up steps and then checking whether the values repeat with period 1, 2, 4, …; if they never repeat, the orbit is called chaotic."; },
+    bifurcation: function (o) { return "Each column is one value of r. The map is run for <b>400 steps</b> to forget the start (transient), then the next <b>160 values</b> are plotted as dots. The default range " + (o.rMin || 2.5) + " to " + (o.rMax || 4) + " covers " + (o.rMin ? "the period-3 window" : "the whole route from a single fixed point to chaos") + "."; },
+    divergence: function () { return "<b>r = 4</b> is the most chaotic logistic map. The two runs start at <b>0.3</b> and 0.3 + 10⁻⁶: a difference of one in a million, like a rounding error in the sixth decimal place. The lower chart shows log₁₀ of the gap, so a straight rising line means exponential growth."; },
+    lyapunov: function () { return "<b>r = 3.7</b> is in the chaotic range, so λ is positive. Each λ is computed by running 300 warm-up steps from x = 0.4, then averaging ln|r(1 − 2x)| (the log of the map's slope) over 1,000 steps. Longer averages give smoother curves but the same picture."; },
+    lorenz: function (o) {
+      if (o.mode === "rossler") return "<b>a = b = 0.2, c = 5.7</b> are the values Otto Rössler used in 1976; they give his classic single-scroll chaotic attractor. Start (1, 1, 0); RK4 step 0.02 for 300 time units.";
+      if (o.mode === "chua") return "<b>α = 15.6, β = 28</b> and the diode slopes <b>m₀ = −1.143, m₁ = −0.714</b> are the standard dimensionless values for Chua's double-scroll attractor. Start (0.7, 0, 0); RK4 step 0.01 for 200 time units.";
+      if (o.mode === "twin") return "Lorenz's classic values σ = 10, ρ = 28, β = 8/3. The twin forecasts start at x₀ = 1 and x₀ = 1.00001 (a 0.001% difference); the ensemble has 20 members spread within ±0.001 of x₀ = 1. RK4 step 0.01.";
+      return "<b>σ = 10, ρ = " + (o.rho || 28) + ", β = 8/3</b>. σ = 10 and β = 8/3 are the values Lorenz used in 1963; ρ = 28 is his chaotic case" + (o.rho ? ", and this lesson uses ρ = " + o.rho + " to show steady convection" : "") + ". The start (1, 1, 1) is arbitrary; RK4 with time step 0.01 for 50 time units.";
+    },
+    pendulum: function () { return "Both arms are <b>1 m</b> long with equal masses, and gravity is <b>9.81 m/s²</b>. Both start at <b>120°</b> from vertical (a large swing, where chaos appears); the second copy starts θ₂ just 0.001 rad (about 0.06°) higher. The time step 0.004 s with RK4 keeps the energy almost constant over the 20 s shown."; },
+    fractal: function (o) { return o.mode === "sierpinski" ? "The three corners are the vertices of a triangle. Each step moves <b>halfway</b> toward a randomly chosen corner; the first few points are skipped so stray points from the start do not show. The dimension log 3 / log 2 ≈ 1.585 comes from 3 copies, each half the size." : "Level 3 is the default because it is the first level where the snowflake detail is clearly visible. Each level replaces every segment with 4 segments one-third as long, so the length grows by 4/3 per level."; },
+    mandelbrot: function () { return "The default view is centred at <b>c = −0.6</b> with width <b>3.2</b>, which frames the whole set. A point is coloured by how many iterations it takes to escape beyond |z| = 2 (once past 2, it is guaranteed to escape); <b>150 iterations</b> are enough at this zoom. Zooming in needs more iterations to resolve the edge."; },
+    julia: function () { return "The presets are well-known shapes: c = −1 (Basilica), c = −0.123 + 0.745i (Douady's rabbit), c = i (dendrite), c = −0.8 + 0.156i (spirals). The escape radius 2 and 200 iterations work the same way as for the Mandelbrot set."; },
+    henon: function () { return "<b>a = 1.4, b = 0.3</b> are the values Michel Hénon used in 1976; they give the famous banana-shaped strange attractor. The start (0.1, 0.1) is arbitrary; the first 100 points are skipped as transient and 30,000 points are plotted. |b| is the area shrink factor per step."; },
+    embedding: function (o) { return (o.mode || "logistic") === "logistic" ? "The chaotic series is the logistic map at <b>r = 4</b> from x = 0.3; the noise is a random number between 0 and 1 each step. Both are 1,500 values long, and the top chart shows the first 80." : "x(t) comes from the Lorenz system (σ = 10, ρ = 28, β = 8/3), sampled every 0.01 time units after 500 warm-up steps. The default delay <b>τ = 0.15</b> (15 steps) is a typical choice for the Lorenz system: common rules of thumb, such as the first minimum of the mutual information, give values of roughly 0.1 to 0.2."; }
+  };
+  function whyBox(html) {
+    var d = h("details", { class: "numsrc" });
+    d.appendChild(h("summary", null, "ⓘ Where do the default numbers come from?"));
+    d.appendChild(h("div", { class: "whybody" }, html));
+    return d;
+  }
+
   var REG = { cobweb: cobweb, timeseries: timeseries, bifurcation: bifurcation, divergence: divergence, lyapunov: lyapunov, lorenz: flow,
     pendulum: pendulum, fractal: fractal, mandelbrot: mandelbrot, julia: julia, henon: henon, embedding: embedding };
 
   return {
     mount: function (name, el, opts) {
+      if (name.slice(0, 4) === "adv_" && window.W4) return W4.mount(name.slice(4), el, opts);
       if (!REG[name]) return;
-      try { REG[name](el, opts || {}); } catch (e) { el.innerHTML = "<p class='bad'>This interactive part could not load: " + e.message + "</p>"; }
+      try {
+        REG[name](el, opts || {});
+        if (WHY[name]) el.appendChild(whyBox(WHY[name](opts || {})));
+      } catch (e) { el.innerHTML = "<p class='bad'>This interactive part could not load: " + e.message + "</p>"; }
     },
     lineChart: lineChart, barChart: barChart, h: h, fmt: fmt
   };

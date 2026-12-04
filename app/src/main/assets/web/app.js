@@ -5,6 +5,7 @@
   var KEY = window.APP_KEY || "gtSteps.v1";
   var LESSONS = [];
   MODULES.forEach(function (m, mi) { m.lessons.forEach(function (l, li) { l.module = m; l.mi = mi; l.li = li; l.idx = LESSONS.length; LESSONS.push(l); }); });
+  var MAXL = Math.max.apply(null, MODULES.map(function (m) { return m.lessons.length; }));
   var BY_ID = {}; LESSONS.forEach(function (l) { BY_ID[l.id] = l; });
 
   // ---------------- progress storage ----------------
@@ -47,6 +48,12 @@
     try { katex.render(t, span, { displayMode: !!display, throwOnError: false }); } catch (e) { span.textContent = t; }
     return span;
   }
+  // plain-words explanation of a formula (formulas_explained.js)
+  function fexp(f) {
+    var x = window.FX && FX[f.name];
+    if (!x) return null;
+    return h("div", { class: "fexp" }, "<div><b>What it means:</b> " + x.m + "</div>" + (x.s ? "<div><b>Symbols:</b> " + x.s + "</div>" : "") + (x.e ? "<div><b>Example:</b> " + x.e + "</div>" : ""));
+  }
   function header(title, back) {
     var top = h("div", { class: "top" });
     if (back) { var b = h("button", { class: "back" }, "‹ Back"); b.onclick = function () { location.hash = back; }; top.appendChild(b); }
@@ -63,7 +70,7 @@
       '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * pct).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + " " + size / 2 + ')"/>' +
       '<text x="50%" y="54%" text-anchor="middle" font-size="' + (size * 0.2) + '" font-weight="800" fill="var(--ink)">' + Math.round(pct * 100) + "%</text></svg>";
   }
-  function setTab(id) { ["tHome", "tMods", "tForm", "tProg"].forEach(function (t) { document.getElementById(t).classList.toggle("on", t === id); }); }
+  function setTab(id) { ["tHome", "tMods", "tLab", "tForm", "tProg"].forEach(function (t) { document.getElementById(t).classList.toggle("on", t === id); }); }
   document.querySelectorAll(".tabbar button").forEach(function (b) { b.onclick = function () { location.hash = b.getAttribute("data-go"); }; });
 
   // ---------------- screens ----------------
@@ -81,7 +88,7 @@
     app.appendChild(hero);
     if (nx) {
       var c = h("div", { class: "card" });
-      c.innerHTML = "<div class='muted small'>" + (n ? "Next lesson" : "Start here") + " · Module " + (nx.mi + 1) + ": " + nx.module.title + "</div><h3>" + nx.module.icon + " " + nx.title + "</h3>";
+      c.innerHTML = "<div class='muted small'>" + (n ? "Next lesson" : "Start here") + " · Level " + nx.module.level + " · Module " + (nx.mi + 1) + ": " + nx.module.title + "</div><h3>" + nx.module.icon + " " + nx.title + "</h3>";
       var b = h("button", { class: "btn block" }, n ? "Continue ▶" : "Begin lesson 1 ▶");
       b.onclick = function () { location.hash = "#/l/" + nx.id; };
       c.appendChild(b); app.appendChild(c);
@@ -96,11 +103,22 @@
     app.appendChild(stats);
     var list = h("div", { class: "card" });
     list.appendChild(h("h3", null, "Modules"));
-    MODULES.forEach(function (m, i) { list.appendChild(moduleRow(m, i)); });
+    moduleList(list);
     app.appendChild(list);
   }
   function formulasLearned() {
     var c = 0; LESSONS.forEach(function (l) { if (P.done[l.id]) c += (l.formulas || []).length; }); return c;
+  }
+  function levelDone(lv) { var t = 0, d = 0; MODULES.forEach(function (m) { if (m.level === lv.n) { t += m.lessons.length; d += moduleDone(m); } }); return [d, t]; }
+  function moduleList(box) {
+    var cur = null;
+    MODULES.forEach(function (m, i) {
+      if (m.level !== cur) {
+        cur = m.level; var lv = LEVELS[cur - 1], dt = levelDone(lv);
+        box.appendChild(h("div", { class: "lvl" }, "<b>Level " + lv.n + " · " + lv.name + "</b><span class='muted small'>" + dt[0] + "/" + dt[1] + " lessons</span><div class='muted small'>" + lv.about + "</div>"));
+      }
+      box.appendChild(moduleRow(m, i));
+    });
   }
   function moduleRow(m, i) {
     var d = moduleDone(m), tot = m.lessons.length;
@@ -114,7 +132,7 @@
     app.appendChild(header("Modules"));
     var c = h("div", { class: "card" });
     c.appendChild(h("p", { class: "muted small" }, "Go at your own pace: one lesson a day is plenty. Each lesson ends with a short quiz, and you can open any module at any time."));
-    MODULES.forEach(function (m, i) { c.appendChild(moduleRow(m, i)); });
+    moduleList(c);
     app.appendChild(c);
   }
   function moduleView(id) {
@@ -124,7 +142,7 @@
     var mi = MODULES.indexOf(m);
     app.appendChild(header("Module " + (mi + 1), "#/modules"));
     var c = h("div", { class: "card" });
-    c.innerHTML = "<h2>" + m.icon + " " + m.title + "</h2><p class='muted'>" + m.intro + "</p><div class='bar'><i style='width:" + (moduleDone(m) / m.lessons.length * 100) + "%'></i></div>";
+    c.innerHTML = "<div class='muted small'>Level " + m.level + " · " + LEVELS[m.level - 1].name + "</div><h2>" + m.icon + " " + m.title + "</h2><p class='muted'>" + m.intro + "</p><div class='bar'><i style='width:" + (moduleDone(m) / m.lessons.length * 100) + "%'></i></div>";
     app.appendChild(c);
     var list = h("div", { class: "card" }), nx = nextLesson();
     m.lessons.forEach(function (l, i) {
@@ -148,6 +166,7 @@
     var c = h("div", { class: "card" });
     c.appendChild(h("div", { class: "muted small" }, m.icon + " " + m.title + (P.done[id] ? " · <span class='good'>completed ✓</span>" : "")));
     c.appendChild(h("h2", null, l.title));
+    if (l.plain) c.appendChild(h("div", { class: "plain" }, "<b>In plain words.</b> " + l.plain));
     var body = h("div", { class: "body" }, l.body);
     body.querySelectorAll("table").forEach(function (t) { var w = h("div", { class: "scroll" }); t.parentNode.insertBefore(w, t); w.appendChild(t); });
     c.appendChild(body);
@@ -161,12 +180,37 @@
       app.appendChild(wd);
       W.mount(l.widget, inner, l.widgetOpts);
     }
+    if (l.examples && l.examples.length) {
+      var eb = h("div", { class: "card" });
+      eb.appendChild(h("h3", null, "💡 Worked example" + (l.examples.length > 1 ? "s" : "")));
+      l.examples.forEach(function (e, k) {
+        var d = h("div", { class: "body ex" }, "<h4>" + e.t + "</h4>" + e.b); eb.appendChild(d);
+        var v = k === 0 && window.VIZ && VIZ[l.id];
+        if (v) { try { var fig = h("div", { class: "fig" }); fig.appendChild(v.draw()); fig.appendChild(h("div", { class: "figcap" }, "📈 " + v.cap)); eb.appendChild(fig); } catch (err) { } }
+      });
+      eb.querySelectorAll("table").forEach(function (t) { var w = h("div", { class: "scroll" }); t.parentNode.insertBefore(w, t); w.appendChild(t); });
+      app.appendChild(eb); math(eb);
+    }
+    if (l.discuss && l.discuss.length) {
+      var db = h("div", { class: "card" });
+      db.appendChild(h("h3", null, "💬 Think and discuss"));
+      db.appendChild(h("p", { class: "muted small" }, "Try to answer in your own words first (or talk it over with a classmate), then compare with a model answer."));
+      l.discuss.forEach(function (d, k) {
+        var item = h("div", { class: "disc" });
+        item.appendChild(h("div", { class: "qq" }, (k + 1) + ". " + d.q));
+        var ans = h("div", { class: "body dans" }, d.a);
+        var b = h("button", { class: "btn ghost small" }, "Show a model answer");
+        b.onclick = function () { var on = ans.classList.toggle("show"); b.textContent = on ? "Hide the model answer" : "Show a model answer"; };
+        item.appendChild(b); item.appendChild(ans); db.appendChild(item);
+      });
+      app.appendChild(db); math(db);
+    }
     if (l.formulas && l.formulas.length) {
       var fb = h("div", { class: "card" });
       fb.appendChild(h("h3", null, "∑ Key formulas"));
       var box = h("div", { class: "fbox" });
-      l.formulas.forEach(function (f) { box.appendChild(h("div", { class: "fn" }, f.name)); box.appendChild(tex(f.tex, true)); });
-      fb.appendChild(box); app.appendChild(fb);
+      l.formulas.forEach(function (f) { box.appendChild(h("div", { class: "fn" }, f.name)); box.appendChild(tex(f.tex, true)); var x = fexp(f); if (x) box.appendChild(x); });
+      fb.appendChild(box); app.appendChild(fb); math(fb);
     }
     // quiz
     var qa = P.qa[id] || { first: [], ok: [] };
@@ -230,7 +274,7 @@
     sh.innerHTML = "<h2>" + (moduleFinished ? "🏅 Module " + (l.mi + 1) + " complete!" : "🎉 Lesson complete!") + "</h2>" +
       "<div class='hero'>" + ring(n / LESSONS.length, 84) + "<div><b>" + n + " / " + LESSONS.length + "</b> lessons done<br><span class='muted small'>Module " + (l.mi + 1) + ": " + md + "/" + m.lessons.length + " · 🔥 " + liveStreak() + "-day streak · today " + todayCount() + "/" + P.goal + "</span></div></div>";
     var chartBox = h("div");
-    chartBox.appendChild(W.barChart({ cats: MODULES.map(function (x, i) { return String(i + 1); }), series: [{ name: "Lessons done per module", values: MODULES.map(moduleDone), color: "var(--c3)" }], yMax: 4, height: 170, legend: true, fmt: function (v) { return v ? String(v) : ""; } }));
+    chartBox.appendChild(W.barChart({ cats: MODULES.map(function (x, i) { return String(i + 1); }), series: [{ name: "Lessons done per module", values: MODULES.map(moduleDone), color: "var(--c3)" }], yMax: MAXL, height: 170, legend: true, fmt: function (v) { return v ? String(v) : ""; } }));
     sh.appendChild(chartBox);
     var msg = todayCount() >= P.goal ? "You've reached today's goal. Slow and steady: come back tomorrow, or review a lesson." : "One more today will reach your daily goal.";
     sh.appendChild(h("p", { class: "muted small" }, msg));
@@ -262,11 +306,13 @@
           var d = h("div", { class: "fitem" });
           d.appendChild(h("div", { class: "fname" }, it[0].name + " · <a href='#/l/" + it[1].id + "'>" + it[1].title + "</a>" + (P.done[it[1].id] ? " ✓" : "")));
           d.appendChild(tex(it[0].tex, true));
+          var x = fexp(it[0]); if (x) d.appendChild(x);
           c.appendChild(d);
         });
         wrap.appendChild(c);
       });
       if (!wrap.children.length) wrap.appendChild(h("p", { class: "muted" }, "No formulas match."));
+      math(wrap);
     }
     q.addEventListener("input", draw);
     draw();
@@ -283,7 +329,7 @@
 
     var c1 = h("div", { class: "card" });
     c1.appendChild(h("h3", null, "Lessons completed per module"));
-    c1.appendChild(W.barChart({ cats: MODULES.map(function (m, i) { return String(i + 1); }), series: [{ name: "Done", values: MODULES.map(moduleDone), color: "var(--c3)" }, { name: "Remaining", values: MODULES.map(function (m) { return m.lessons.length - moduleDone(m); }), color: "var(--chip)" }], yMax: 4, height: 200, labels: false }));
+    c1.appendChild(W.barChart({ cats: MODULES.map(function (m, i) { return String(i + 1); }), series: [{ name: "Done", values: MODULES.map(moduleDone), color: "var(--c3)" }, { name: "Remaining", values: MODULES.map(function (m) { return m.lessons.length - moduleDone(m); }), color: "var(--chip)" }], yMax: MAXL, height: 200, labels: false }));
     var key = MODULES.map(function (m, i) { return (i + 1) + " " + m.title; }).join(" · ");
     c1.appendChild(h("div", { class: "muted small" }, key));
     app.appendChild(c1);
@@ -341,11 +387,42 @@
       save(); document.body.removeChild(ov); render();
     };
     rr.appendChild(rb); sh.appendChild(rr);
-    sh.appendChild(h("p", { class: "muted small" }, (window.APP_TITLE || "Chaos Theory Steps") + " · " + MODULES.length + " modules, " + LESSONS.length + " lessons. Progress is saved on this device. Formulas rendered with KaTeX (MIT licence)."));
+    sh.appendChild(h("p", { class: "muted small" }, (window.APP_TITLE || "Chaos Theory Steps") + " · " + LEVELS.length + " levels, " + MODULES.length + " modules, " + LESSONS.length + " lessons, " + LESSONS.filter(function (l) { return l.widget; }).length + " interactive lessons. Progress is saved on this device. Formulas rendered with KaTeX (MIT licence)."));
     var close = h("button", { class: "btn block" }, "Done"); close.onclick = function () { document.body.removeChild(ov); render(); };
     sh.appendChild(close);
     ov.appendChild(sh); ov.onclick = function (e) { if (e.target === ov) { document.body.removeChild(ov); render(); } };
     document.body.appendChild(ov);
+  }
+
+  function lab() {
+    setTab("tLab");
+    app.appendChild(header("Simulation lab"));
+    var c = h("div", { class: "card" });
+    c.appendChild(h("p", { class: "muted small" }, "Every interactive simulator in one place. Open one to experiment freely; the link under it takes you to the lesson that explains it."));
+    var cur = null;
+    MODULES.forEach(function (m, mi) {
+      m.lessons.forEach(function (l) {
+        if (!l.widget) return;
+        if (m.level !== cur) { cur = m.level; c.appendChild(h("div", { class: "lvl" }, "<b>Level " + cur + " · " + LEVELS[cur - 1].name + "</b>")); }
+        var row = h("div", { class: "lessonrow" }, "<div class='chk next'>🧪</div><div style='flex:1'><b>" + (l.labName || l.title) + "</b><div class='muted small'>Module " + (mi + 1) + ": " + m.title + "</div></div><div class='muted'>›</div>");
+        row.onclick = function () { location.hash = "#/w/" + l.id; };
+        c.appendChild(row);
+      });
+    });
+    app.appendChild(c);
+  }
+  function widgetPage(id) {
+    setTab("tLab");
+    var l = BY_ID[id];
+    if (!l || !l.widget) { location.hash = "#/lab"; return; }
+    app.appendChild(header(l.labName || l.title, "#/lab"));
+    var wd = h("div", { class: "widget" });
+    var inner = h("div"); wd.appendChild(inner); app.appendChild(wd);
+    W.mount(l.widget, inner, l.widgetOpts);
+    var c = h("div", { class: "card" });
+    var b = h("button", { class: "btn block ghost" }, "Open the lesson: " + l.title + " ›");
+    b.onclick = function () { location.hash = "#/l/" + l.id; };
+    c.appendChild(b); app.appendChild(c);
   }
 
   // ---------------- router ----------------
@@ -358,6 +435,8 @@
     else if (parts[0] === "l") lessonView(parts[1]);
     else if (parts[0] === "formulas") formulas();
     else if (parts[0] === "progress") progress();
+    else if (parts[0] === "lab") lab();
+    else if (parts[0] === "w") widgetPage(parts[1]);
     else home();
   }
   window.addEventListener("hashchange", function () { render(); window.scrollTo(0, 0); });
