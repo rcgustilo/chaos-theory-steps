@@ -29,7 +29,7 @@ $$r = \Big|\frac1N\sum_{j=1}^{N} e^{i\theta_j}\Big|$$
 <p><b>The surprise:</b> nothing happens until the coupling $K$ passes a critical value, then synchronization appears suddenly, like a phase transition. For natural frequencies spread as a bell curve with standard deviation 1, the threshold is</p>
 $$K_c = \frac{2}{\pi g(0)} = 2\sqrt{\frac{2}{\pi}} \approx 1.60$$
 <p>where $g(0) = 1/\sqrt{2\pi}$ is the height of the frequency distribution at its centre. The simulator lets you cross the threshold yourself.</p>
-<p class="tip">Chaotic systems can synchronize too: this is how the chaotic secure communication of Module 13 works.</p>`,
+<p class="tip">Chaotic systems can synchronize too: this is how the chaotic secure communication of Modules 15 and 16 works.</p>`,
       widget: "adv_kuramoto", labName: "Kuramoto model: synchronization",
       formulas: [{ name: "Kuramoto model", tex: R`\dot\theta_i=\omega_i+\frac KN\sum_{j=1}^{N}\sin(\theta_j-\theta_i)` }, { name: "Order parameter", tex: R`r=\Big|\frac1N\sum_{j=1}^{N}e^{i\theta_j}\Big|` }, { name: "Critical coupling", tex: R`K_c=\frac{2}{\pi g(0)}` }],
       quiz: [

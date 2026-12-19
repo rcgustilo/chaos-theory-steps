@@ -4,7 +4,7 @@ var VIZ = {};
   function line(f, x0, x1, n) { var p = []; for (var i = 0; i <= n; i++) { var x = x0 + (x1 - x0) * i / n; p.push([x, f(x)]); } return p; }
   function logi(r, x, n) { var p = [[0, x]]; for (var t = 1; t <= n; t++) { x = r * x * (1 - x); p.push([t, x]); } return p; }
 
-  VIZ.m1l1 = { cap: "Periodic (blue) repeats exactly; chaotic (green, logistic map at r = 4) never repeats although it follows a rule; random (orange) has no rule at all. The chaotic and random series look alike: telling them apart is the subject of Module 11.", draw: function () {
+  VIZ.m1l1 = { cap: "Periodic (blue) repeats exactly; chaotic (green, logistic map at r = 4) never repeats although it follows a rule; random (orange) has no rule at all. The chaotic and random series look alike: telling them apart is the subject of Module 12.", draw: function () {
     var seed = 3, rnd = []; for (var i = 0; i <= 30; i++) { seed = (seed * 16807) % 2147483647; rnd.push([i, seed / 2147483647]); }
     var per = []; for (i = 0; i <= 30; i++) per.push([i, 0.5 + 0.4 * Math.sin(i * Math.PI / 4)]);
     return W.lineChart({ xMin: 0, xMax: 30, yMin: 0, yMax: 1, xLabel: "step", yLabel: "value", series: [{ name: "periodic", pts: per, color: "var(--c1)", width: 1.6 }, { name: "chaotic", pts: logi(4, 0.3, 30), color: "var(--c3)", width: 1.6 }, { name: "random", pts: rnd, color: "var(--c2)", width: 1.2, dash: "4 3" }] }); } };
